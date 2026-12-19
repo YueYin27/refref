@@ -21,6 +21,7 @@
 
 from __future__ import annotations
 
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional, Type, Literal
@@ -36,7 +37,7 @@ from nerfstudio.utils.colors import get_color
 
 try:
     from datasets import load_dataset
-    from huggingface_hub import login
+    from huggingface_hub import HfApi
     HF_AVAILABLE = True
 except ImportError:
     HF_AVAILABLE = False
@@ -50,7 +51,7 @@ class RefRefDataParserConfig(DataParserConfig):
     """target class to instantiate"""
     hf_repo: str = "yinyue27/RefRef"
     """Hugging Face repository name"""
-    scene_name: str = "cube_smcvx_ampoule"
+    scene_name: str = "cube_smcvx_cube"
     """Specific scene/split to load from the dataset"""
     data_split: Literal["train", "val", "test"] = "train"
     """Which subset to use within the scene (train=first 100, val=next 100, test=last 100)"""
@@ -121,14 +122,20 @@ class RefRefDataParser(DataParser):
         self.mask_paths = []
         self.poses = []
 
+        # Download only this scene's parquet files (loading by config would prepare all ~20 scenes of its group)
         dataset = load_dataset(
-            self.hf_repo,
-            name=self.subset,
-            split=self.scene_name,
-            verification_mode="no_checks"
+            "parquet",
+            data_files={"scene": f"hf://datasets/{self.hf_repo}/data/{self.scene_name}-*.parquet"},
+            split="scene",
         )
+        self.camera_angle_x = (float(dataset.select_columns(["camera_angle_x"])[0]["camera_angle_x"])
+                               if "camera_angle_x" in dataset.column_names else 1.1656107902526855)
 
+        # Re-extract the cached PNGs when the scene has changed on the Hub since they were written
         scene_dir = self.local_data_dir / self.scene_name
+        version, stamp = self._hub_version(), scene_dir / ".hf_version"
+        if version and scene_dir.exists() and (not stamp.exists() or stamp.read_text() != version):
+            shutil.rmtree(scene_dir)
         for idx, frame in enumerate(dataset):
             split = self._get_split_from_index(idx)
 
@@ -151,6 +158,18 @@ class RefRefDataParser(DataParser):
             self.depth_paths.append(depth_path)
             self.mask_paths.append(mask_path)
             self.poses.append(np.array(frame["transform_matrix"], dtype=np.float32))
+
+        if version:
+            stamp.write_text(version)
+
+    def _hub_version(self) -> Optional[str]:
+        """sha256 of this scene's parquet files on the Hub, or None when offline."""
+        files = [f"data/{self.scene_name}-0000{i}-of-00002.parquet" for i in range(2)]
+        try:
+            infos = HfApi().get_paths_info(self.hf_repo, files, repo_type="dataset")
+        except Exception:
+            return None
+        return ",".join(sorted(i.lfs.sha256 if i.lfs else i.blob_id for i in infos))
 
     def _get_split_from_index(self, idx: int) -> str:
         if idx < 100:
@@ -178,8 +197,7 @@ class RefRefDataParser(DataParser):
         poses = np.array([self.poses[i] for i in indices])
 
         image_height, image_width = imageio.v2.imread(image_filenames[0]).shape[:2]
-        camera_angle_x = 1.1656107902526855
-        focal_length = 0.5 * image_width / np.tan(0.5 * camera_angle_x)
+        focal_length = 0.5 * image_width / np.tan(0.5 * self.camera_angle_x)
 
         cx = image_width / 2.0
         cy = image_height / 2.0

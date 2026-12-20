@@ -263,14 +263,11 @@ R3F trains in two stages: a background field first (Stage 1), then an in-object 
 
 ## 📑 Citation  
    ```bibtex
-   @misc{yin2025refrefsyntheticdatasetbenchmark,
-         title={RefRef: A Dataset and Benchmark for Reconstructing Refractive and Reflective Objects}, 
-         author={Yue Yin and Enze Tao and Weijian Deng and Dylan Campbell},
-         year={2025},
-         eprint={2505.05848},
-         archivePrefix={arXiv},
-         primaryClass={cs.CV},
-         url={https://arxiv.org/abs/2505.05848}, 
+   @inproceedings{yin2027refref,
+         title={RefRef: A Dataset and Benchmark for Reconstructing Refractive and Reflective Objects},
+         author={Yin, Yue and Tao, Enze and Deng, Weijian and Campbell, Dylan},
+         booktitle={Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+         year={2027}
    }
    
    @inproceedings{barron2023zip,

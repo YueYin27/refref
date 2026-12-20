@@ -81,7 +81,7 @@ This repository provides the RefRef dataset and benchmark for reconstructing ref
 
 ### 🗂️ Accessing the [RefRef Dataset](https://huggingface.co/datasets/yinyue27/RefRef)
   The RefRef dataset is hosted on Hugging Face and designed for seamless integration with the `refref_dataparser`.
-1. **Scene List**: All available scenes are listed here: [scene_list.txt](https://huggingface.co/datasets/yinyue27/RefRef/blob/main/scene_list.txt)
+1. **Scene List**: All available scenes are listed here: [synthetic_scene_list.txt](https://huggingface.co/datasets/yinyue27/RefRef/blob/main/synthetic_scene_list.txt)
 2. **Automatic Loading**: Images and camera poses auto-downloaded when you run `ns-train` or `ns-eval`. Just specify the `scene-name` from the list above.
 
 
